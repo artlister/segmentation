@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Segmentation - Artlist Labs</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #0a0a0a;
+            color: #ffffff;
+            min-height: 100vh;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Navigation */
+        .top-nav {
+            background-color: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 24px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .logo-icon {
+            font-size: 28px;
+        }
+
+        .logo-text {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-badge {
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #0a0a0a;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 215, 0, 0.5);
+        }
+
+        /* Main Content */
+        .main-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 40px 80px 40px;
+        }
+
+        .tool-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .tool-header-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .tool-title {
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tool-description {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* Segmentation Container */
+        .segmentation-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Upload Section */
+        .upload-section {
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 32px;
+        }
+
+        .upload-section:hover {
+            border-color: rgba(255, 215, 0, 0.5);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .upload-section.dragover {
+            border-color: #FFD700;
+            background-color: rgba(255, 215, 0, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.6;
+        }
+
+        .upload-text {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .upload-subtext {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Image Display */
+        .image-display-section {
+            margin-bottom: 32px;
+        }
+
+        .image-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .image-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .clickable-image {
+            max-width: 100%;
+            max-height: 600px;
+            height: auto;
+            display: block;
+            border-radius: 12px;
+            cursor: crosshair;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .click-marker {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #FFD700;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+            animation: pulse 1.5s ease-in-out infinite;
+            z-index: 10;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2);
+                opacity: 0.8;
+            }
+        }
+
+        .image-info {
+            margin-top: 16px;
+            padding: 16px;
+            background-color: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .image-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .image-info-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .image-info-label {
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Processing Status */
+        .processing-status {
+            background-color: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 60px 40px;
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 24px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #FFD700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-text {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .status-subtext {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Results Section */
+        .results-section {
+            background-color: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 32px;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .results-title {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .results-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        .result-card {
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .result-card:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 215, 0, 0.3);
+        }
+
+        .result-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .result-image {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            display: block;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .action-buttons .btn {
+            flex: 1;
+        }
+
+        /* Instructions */
+        .instructions {
+            background-color: rgba(255, 215, 0, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 32px;
+        }
+
+        .instructions-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #FFD700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .instructions-list {
+            list-style: none;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .instructions-list li {
+            padding: 6px 0;
+            padding-left: 24px;
+            position: relative;
+        }
+
+        .instructions-list li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #FFD700;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="segmentation-page" class="page">
+        <nav class="top-nav">
+            <div class="nav-content">
+                <div class="logo">
+                    <span class="logo-icon">⚡</span>
+                    <span class="logo-text">Artlist Labs</span>
+                </div>
+                <div class="nav-right">
+                    <span class="user-badge">demo@artlist.io</span>
+                </div>
+            </div>
+        </nav>
+
+        <div class="main-content">
+            <div class="tool-header">
+                <div class="tool-header-icon">🎯</div>
+                <h1 class="tool-title">Image Segmentation</h1>
+                <p class="tool-description">Click on any point in your image to generate a segmentation mask</p>
+            </div>
+
+            <div class="segmentation-container">
+                <!-- Instructions -->
+                <div class="instructions">
+                    <div class="instructions-title">
+                        <span>💡</span>
+                        <span>How to use</span>
+                    </div>
+                    <ul class="instructions-list">
+                        <li>Upload an image using the upload area below</li>
+                        <li>Click anywhere on the image to select a point</li>
+                        <li>The AI will automatically generate a segmentation mask</li>
+                        <li>Download the mask or try different points</li>
+                    </ul>
+                </div>
+
+                <!-- Upload Section -->
+                <div id="upload-section" class="upload-section">
+                    <input type="file" id="image-input" accept="image/*" hidden>
+                    <div class="upload-icon">🖼️</div>
+                    <p class="upload-text">Click to upload or drag and drop an image</p>
+                    <p class="upload-subtext">JPG, PNG, or any image format</p>
+                </div>
+
+                <!-- Image Display Section -->
+                <div id="image-display-section" class="image-display-section hidden">
+                    <div class="image-container">
+                        <div class="image-wrapper" id="image-wrapper">
+                            <img id="display-image" class="clickable-image" alt="Uploaded image">
+                        </div>
+                    </div>
+                    <div class="image-info" id="image-info"></div>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary" onclick="resetTool()">
+                            <span>🔄</span>
+                            <span>Upload New Image</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Processing Status -->
+                <div id="processing-status" class="processing-status hidden">
+                    <div class="spinner"></div>
+                    <p class="status-text">Generating segmentation mask...</p>
+                    <p class="status-subtext">This may take a few moments</p>
+                </div>
+
+                <!-- Results Section -->
+                <div id="results-section" class="results-section hidden">
+                    <div class="results-header">
+                        <h2 class="results-title">Segmentation Result</h2>
+                        <div class="results-actions">
+                            <button class="btn btn-primary" onclick="downloadMask()">
+                                <span>⬇️</span>
+                                <span>Download Mask</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="results-grid">
+                        <div class="result-card">
+                            <div class="result-label">Original Image</div>
+                            <img id="result-original" class="result-image" alt="Original">
+                        </div>
+                        <div class="result-card">
+                            <div class="result-label">Segmentation Mask</div>
+                            <img id="result-mask" class="result-image" alt="Mask">
+                        </div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary" onclick="tryAnotherPoint()">
+                            <span>🎯</span>
+                            <span>Try Another Point</span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetTool()">
+                            <span>🔄</span>
+                            <span>Upload New Image</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const FAL_API_KEY = 'd11911c9-4db0-49e0-a9b1-9558d98dc26c:04fac99b361e537abbecdd98cdfd3c8e';
+        const FAL_WORKFLOW = 'workflows/Content-vlm7ci7l2p91/colby-video-segmentation-01';
+        const FAL_API_URL = 'https://queue.fal.run';
+
+        // State
+        let currentImage = null;
+        let currentImageUrl = null;
+        let imageNaturalWidth = 0;
+        let imageNaturalHeight = 0;
+        let clickMarker = null;
+        let lastMaskUrl = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            setupUploadArea();
+            setupImageClick();
+        });
+
+        // Setup upload area
+        function setupUploadArea() {
+            const uploadSection = document.getElementById('upload-section');
+            const imageInput = document.getElementById('image-input');
+
+            // Click to upload
+            uploadSection.addEventListener('click', () => {
+                imageInput.click();
+            });
+
+            // File selection
+            imageInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    loadImage(file);
+                }
+            });
+
+            // Drag and drop
+            uploadSection.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadSection.classList.add('dragover');
+            });
+
+            uploadSection.addEventListener('dragleave', () => {
+                uploadSection.classList.remove('dragover');
+            });
+
+            uploadSection.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadSection.classList.remove('dragover');
+                
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    loadImage(file);
+                }
+            });
+        }
+
+        // Load image
+        function loadImage(file) {
+            const reader = new FileReader();
+            
+            reader.onload = (e) => {
+                const img = document.getElementById('display-image');
+                currentImageUrl = e.target.result;
+                img.src = currentImageUrl;
+                
+                img.onload = () => {
+                    imageNaturalWidth = img.naturalWidth;
+                    imageNaturalHeight = img.naturalHeight;
+                    
+                    // Show image display section
+                    document.getElementById('upload-section').classList.add('hidden');
+                    document.getElementById('image-display-section').classList.remove('hidden');
+                    
+                    // Update image info
+                    updateImageInfo(file.name, imageNaturalWidth, imageNaturalHeight);
+                };
+            };
+            
+            reader.readAsDataURL(file);
+            currentImage = file;
+        }
+
+        // Update image info
+        function updateImageInfo(filename, width, height) {
+            const infoDiv = document.getElementById('image-info');
+            infoDiv.innerHTML = `
+                <div class="image-info-row">
+                    <span class="image-info-label">File:</span>
+                    <span>${filename}</span>
+                </div>
+                <div class="image-info-row">
+                    <span class="image-info-label">Dimensions:</span>
+                    <span>${width} × ${height} pixels</span>
+                </div>
+                <div class="image-info-row">
+                    <span class="image-info-label">Status:</span>
+                    <span>Click anywhere on the image to generate segmentation</span>
+                </div>
+            `;
+        }
+
+        // Setup image click
+        function setupImageClick() {
+            const displayImage = document.getElementById('display-image');
+
+            displayImage.addEventListener('click', (e) => {
+                const imageWrapper = document.getElementById('image-wrapper');
+                
+                // Remove previous marker if exists
+                if (clickMarker) {
+                    clickMarker.remove();
+                }
+
+                // Get click coordinates relative to the image
+                const rect = displayImage.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const clickY = e.clientY - rect.top;
+
+                // Calculate coordinates relative to natural image size
+                const scaleX = imageNaturalWidth / displayImage.offsetWidth;
+                const scaleY = imageNaturalHeight / displayImage.offsetHeight;
+                const naturalX = Math.round(clickX * scaleX);
+                const naturalY = Math.round(clickY * scaleY);
+
+                // Add visual marker - position relative to image wrapper
+                clickMarker = document.createElement('div');
+                clickMarker.className = 'click-marker';
+                clickMarker.style.left = `${clickX}px`;
+                clickMarker.style.top = `${clickY}px`;
+                imageWrapper.appendChild(clickMarker);
+
+                console.log(`Click at: Display (${Math.round(clickX)}, ${Math.round(clickY)}) → Natural (${naturalX}, ${naturalY})`);
+
+                // Process segmentation
+                processSegmentation(naturalX, naturalY);
+            });
+        }
+
+        // Process segmentation
+        async function processSegmentation(x, y) {
+            // Hide previous results
+            document.getElementById('results-section').classList.add('hidden');
+            
+            // Show processing status
+            document.getElementById('processing-status').classList.remove('hidden');
+
+            try {
+                // Upload image to fal first
+                const imageUrl = await uploadImageToFal(currentImage);
+                
+                console.log('Starting segmentation with:', { x, y, imageUrl: imageUrl.substring(0, 100) + '...' });
+
+                // Submit job to fal
+                const submitResponse = await fetch(`${FAL_API_URL}/${FAL_WORKFLOW}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Key ${FAL_API_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        point_prompts_0_x: x,
+                        point_prompts_0_y: y,
+                        image_url_field: imageUrl
+                    })
+                });
+
+                if (!submitResponse.ok) {
+                    const errorText = await submitResponse.text();
+                    throw new Error(`Submit failed: ${submitResponse.status} - ${errorText}`);
+                }
+
+                const submitData = await submitResponse.json();
+                console.log('Job submitted:', submitData);
+
+                // Poll for results
+                const result = await pollForResult(submitData.status_url);
+                
+                // Display results
+                displayResults(result);
+
+            } catch (error) {
+                console.error('Segmentation error:', error);
+                alert('Error generating segmentation: ' + error.message);
+                document.getElementById('processing-status').classList.add('hidden');
+            }
+        }
+
+        // Upload image to fal storage
+        async function uploadImageToFal(file) {
+            // Convert file to base64
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    resolve(reader.result);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Poll for result
+        async function pollForResult(statusUrl) {
+            const maxAttempts = 60;
+            const pollInterval = 2000; // 2 seconds
+
+            for (let attempt = 0; attempt < maxAttempts; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, pollInterval));
+
+                const response = await fetch(statusUrl, {
+                    headers: {
+                        'Authorization': `Key ${FAL_API_KEY}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Polling failed: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log(`Poll attempt ${attempt + 1}:`, data.status);
+
+                if (data.status === 'COMPLETED') {
+                    // Fetch the actual result
+                    const resultResponse = await fetch(data.response_url, {
+                        headers: {
+                            'Authorization': `Key ${FAL_API_KEY}`
+                        }
+                    });
+                    
+                    if (!resultResponse.ok) {
+                        throw new Error(`Failed to fetch result: ${resultResponse.status}`);
+                    }
+                    
+                    return await resultResponse.json();
+                }
+
+                if (data.status === 'FAILED') {
+                    throw new Error('Segmentation job failed');
+                }
+            }
+
+            throw new Error('Timeout waiting for segmentation result');
+        }
+
+        // Display results
+        function displayResults(result) {
+            console.log('Segmentation result (full):', JSON.stringify(result, null, 2));
+
+            // Hide processing status
+            document.getElementById('processing-status').classList.add('hidden');
+
+            // Get mask URL from result - try all possible paths
+            let maskUrl = null;
+            
+            // Log the keys to help debug
+            console.log('Result keys:', Object.keys(result));
+            
+            // Try various possible structures
+            if (result.masks && Array.isArray(result.masks) && result.masks.length > 0) {
+                // This is the structure returned by colby-video-segmentation-01
+                maskUrl = result.masks[0].url;
+                console.log('Found masks array:', maskUrl);
+            } else if (result.mask_url) {
+                maskUrl = result.mask_url;
+                console.log('Found mask_url at root');
+            } else if (result.output) {
+                console.log('Found output object:', result.output);
+                if (typeof result.output === 'string') {
+                    maskUrl = result.output;
+                } else if (result.output.mask_url) {
+                    maskUrl = result.output.mask_url;
+                } else if (result.output.url) {
+                    maskUrl = result.output.url;
+                } else if (result.output.image && result.output.image.url) {
+                    maskUrl = result.output.image.url;
+                }
+            } else if (result.outputs && Array.isArray(result.outputs) && result.outputs.length > 0) {
+                console.log('Found outputs array:', result.outputs);
+                const firstOutput = result.outputs[0];
+                if (typeof firstOutput === 'string') {
+                    maskUrl = firstOutput;
+                } else if (firstOutput.url) {
+                    maskUrl = firstOutput.url;
+                } else if (firstOutput.image && firstOutput.image.url) {
+                    maskUrl = firstOutput.image.url;
+                }
+            } else if (result.image) {
+                console.log('Found image object:', result.image);
+                if (typeof result.image === 'string') {
+                    maskUrl = result.image;
+                } else if (result.image.url) {
+                    maskUrl = result.image.url;
+                }
+            } else if (result.url) {
+                maskUrl = result.url;
+                console.log('Found url at root');
+            } else if (typeof result === 'string') {
+                maskUrl = result;
+                console.log('Result is a string URL');
+            }
+
+            console.log('Extracted mask URL:', maskUrl);
+
+            if (!maskUrl) {
+                console.error('Could not find mask URL in result. Full result:', result);
+                alert('Could not extract mask from result. Check console for details. Result keys: ' + Object.keys(result).join(', '));
+                return;
+            }
+
+            lastMaskUrl = maskUrl;
+
+            // Display images
+            document.getElementById('result-original').src = currentImageUrl;
+            document.getElementById('result-mask').src = maskUrl;
+
+            // Show results section
+            document.getElementById('results-section').classList.remove('hidden');
+        }
+
+        // Download mask
+        async function downloadMask() {
+            if (!lastMaskUrl) return;
+
+            try {
+                const response = await fetch(lastMaskUrl);
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `segmentation_mask_${Date.now()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error('Download error:', error);
+                alert('Error downloading mask');
+            }
+        }
+
+        // Try another point
+        function tryAnotherPoint() {
+            document.getElementById('results-section').classList.add('hidden');
+            
+            // Remove click marker
+            if (clickMarker) {
+                clickMarker.remove();
+                clickMarker = null;
+            }
+        }
+
+        // Reset tool
+        function resetTool() {
+            // Reset state
+            currentImage = null;
+            currentImageUrl = null;
+            imageNaturalWidth = 0;
+            imageNaturalHeight = 0;
+            lastMaskUrl = null;
+
+            // Remove click marker
+            if (clickMarker) {
+                clickMarker.remove();
+                clickMarker = null;
+            }
+
+            // Hide all sections except upload
+            document.getElementById('image-display-section').classList.add('hidden');
+            document.getElementById('processing-status').classList.add('hidden');
+            document.getElementById('results-section').classList.add('hidden');
+            document.getElementById('upload-section').classList.remove('hidden');
+
+            // Clear file input
+            document.getElementById('image-input').value = '';
+        }
+    </script>
+</body>
+</html>
